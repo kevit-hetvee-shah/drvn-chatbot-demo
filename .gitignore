@@ -1,0 +1,13 @@
+database
+files
+.env
+__pycache__
+logs
+.vscode/
+keys
+venv
+.venv
+images
+tmp/
+.env
+.idea

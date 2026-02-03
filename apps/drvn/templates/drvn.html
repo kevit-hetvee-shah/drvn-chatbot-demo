@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DRVN - Bilingual Translation System</title>
+    <meta name="description" content="Real-time bilingual speech-to-speech translation for driving instruction communication">
+    <meta name="theme-color" content="#8b5cf6">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-50: #f5f3ff;
+            --primary-100: #ede9fe;
+            --primary-200: #ddd6fe;
+            --primary-300: #c4b5fd;
+            --primary-400: #a78bfa;
+            --primary-500: #8b5cf6;
+            --primary-600: #7c3aed;
+            --primary-700: #6d28d9;
+            --primary-800: #5b21b6;
+            --primary-900: #4c1d95;
+
+            --accent-50: #ecfdf5;
+            --accent-100: #d1fae5;
+            --accent-200: #a7f3d0;
+            --accent-300: #6ee7b7;
+            --accent-400: #34d399;
+            --accent-500: #10b981;
+            --accent-600: #059669;
+
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+
+            --success-500: #10b981;
+            --warning-500: #f59e0b;
+            --error-500: #ef4444;
+
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+            --border-radius: 12px;
+            --border-radius-lg: 16px;
+            --border-radius-xl: 20px;
+            --border-radius-2xl: 24px;
+
+            --spacing-2: 8px;
+            --spacing-3: 12px;
+            --spacing-4: 16px;
+            --spacing-5: 20px;
+            --spacing-6: 24px;
+            --spacing-8: 32px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-6);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .drvn-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: var(--border-radius-2xl);
+            box-shadow: var(--shadow-2xl);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .drvn-header {
+            background: linear-gradient(135deg, var(--primary-600) 0%, var(--primary-800) 100%);
+            color: white;
+            padding: var(--spacing-8);
+            text-align: center;
+            position: relative;
+        }
+
+        .drvn-header h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 2rem;
+            margin-bottom: var(--spacing-2);
+            font-weight: 700;
+        }
+
+        .drvn-header p {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: var(--spacing-4);
+            right: var(--spacing-4);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.2);
+            padding: var(--spacing-2) var(--spacing-3);
+            border-radius: var(--border-radius-lg);
+            backdrop-filter: blur(10px);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--gray-400);
+        }
+
+        .status-dot.connected { background: var(--success-500); }
+        .status-dot.active { background: var(--accent-500); animation: pulse 2s infinite; }
+        .status-dot.paused { background: var(--warning-500); }
+        .status-dot.error { background: var(--error-500); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .drvn-content {
+            padding: var(--spacing-8);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-6);
+        }
+
+        .setup-section, .control-section {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-5);
+        }
+
+        .setup-section.hidden, .control-section.hidden {
+            display: none;
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--gray-600);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .language-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-4);
+        }
+
+        .selector-group {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-2);
+        }
+
+        .selector-group label {
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .selector-group select {
+            padding: var(--spacing-3) var(--spacing-4);
+            border: 2px solid var(--gray-200);
+            border-radius: var(--border-radius);
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .selector-group select:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .active-session-info {
+            background: linear-gradient(135deg, var(--primary-50) 0%, var(--accent-50) 100%);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-5);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .session-languages {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-3);
+        }
+
+        .language-badge {
+            padding: var(--spacing-2) var(--spacing-4);
+            background: white;
+            border-radius: var(--border-radius);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--primary-700);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .translation-arrow {
+            color: var(--gray-400);
+            font-size: 1.2rem;
+        }
+
+        .controls-row {
+            display: flex;
+            gap: var(--spacing-3);
+            justify-content: center;
+        }
+
+        .control-btn {
+            padding: var(--spacing-4) var(--spacing-6);
+            border: none;
+            border-radius: var(--border-radius-lg);
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            box-shadow: var(--shadow);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-500) 0%, var(--primary-700) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-500) 0%, var(--accent-600) 100%);
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning-500) 0%, #d97706 100%);
+            color: white;
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--error-500) 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--gray-700);
+            border: 2px solid var(--gray-200);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--gray-50);
+            border-color: var(--gray-300);
+        }
+
+        .visualizer {
+            height: 120px;
+            background: linear-gradient(135deg, var(--gray-50) 0%, var(--gray-100) 100%);
+            border-radius: var(--border-radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: var(--spacing-4);
+        }
+
+        .visualizer-bar {
+            width: 6px;
+            background: linear-gradient(180deg, var(--primary-500) 0%, var(--primary-700) 100%);
+            border-radius: 3px;
+            height: 20px;
+            transition: height 0.1s ease;
+        }
+
+        .visualizer.active .visualizer-bar {
+            animation: visualize 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes visualize {
+            0% { height: 20px; }
+            100% { height: 80px; }
+        }
+
+        .message-area {
+            background: var(--gray-50);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-4);
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .message-text {
+            color: var(--gray-600);
+            font-size: 0.95rem;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            padding: var(--spacing-2) var(--spacing-4);
+            background: var(--gray-100);
+            border-radius: var(--border-radius);
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .status-indicator.listening {
+            background: var(--accent-50);
+            color: var(--accent-600);
+        }
+
+        .status-indicator.translating {
+            background: var(--primary-50);
+            color: var(--primary-600);
+            animation: pulse 1s infinite;
+        }
+
+        .status-dot-small {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-indicator.translating .status-dot-small {
+            animation: pulse 1s infinite;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="drvn-container">
+        <div class="drvn-header">
+            <h1>DRVN</h1>
+            <p>Bilingual Speech-to-Speech Translation</p>
+            <div class="status-badge">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Disconnected</span>
+            </div>
+        </div>
+
+        <div class="drvn-content">
+            <!-- Setup Section: Language Selection & Start -->
+            <div class="setup-section" id="setupSection">
+                <div>
+                    <div class="section-title">Language Configuration</div>
+                </div>
+                <div class="language-selector">
+                    <div class="selector-group">
+                        <label for="instructorLanguage">Person 1 (Instructor)</label>
+                        <select id="instructorLanguage">
+                            <option value="en" selected>English</option>
+                            <option value="es">Spanish</option>
+                            <option value="fr">French</option>
+                            <option value="de">German</option>
+                            <option value="it">Italian</option>
+                            <option value="pt">Portuguese</option>
+                            <option value="ru">Russian</option>
+                            <option value="zh">Chinese (Mandarin)</option>
+                            <option value="ja">Japanese</option>
+                            <option value="ko">Korean</option>
+                            <option value="ar">Arabic</option>
+                            <option value="hi">Hindi</option>
+                            <option value="nl">Dutch</option>
+                            <option value="pl">Polish</option>
+                            <option value="sv">Swedish</option>
+                            <option value="da">Danish</option>
+                            <option value="no">Norwegian</option>
+                            <option value="fi">Finnish</option>
+                            <option value="tr">Turkish</option>
+                            <option value="vi">Vietnamese</option>
+                            <option value="th">Thai</option>
+                            <option value="id">Indonesian</option>
+                            <option value="ms">Malay</option>
+                        </select>
+                    </div>
+                    <div class="selector-group">
+                        <label for="studentLanguage">Person 2 (Student)</label>
+                        <select id="studentLanguage">
+                            <option value="en">English</option>
+                            <option value="es">Spanish</option>
+                            <option value="fr">French</option>
+                            <option value="de">German</option>
+                            <option value="it">Italian</option>
+                            <option value="pt">Portuguese</option>
+                            <option value="ru">Russian</option>
+                            <option value="zh">Chinese (Mandarin)</option>
+                            <option value="ja">Japanese</option>
+                            <option value="ko">Korean</option>
+                            <option value="ar">Arabic</option>
+                            <option value="hi" selected>Hindi</option>
+                            <option value="nl">Dutch</option>
+                            <option value="pl">Polish</option>
+                            <option value="sv">Swedish</option>
+                            <option value="da">Danish</option>
+                            <option value="no">Norwegian</option>
+                            <option value="fi">Finnish</option>
+                            <option value="tr">Turkish</option>
+                            <option value="vi">Vietnamese</option>
+                            <option value="th">Thai</option>
+                            <option value="id">Indonesian</option>
+                            <option value="ms">Malay</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="controls-row">
+                    <button class="control-btn btn-success" id="startBtn">
+                        <span>Start Translation</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Control Section: Active Session Controls -->
+            <div class="control-section hidden" id="controlSection">
+                <div class="active-session-info">
+                    <div class="session-languages">
+                        <span class="language-badge" id="instructorLangDisplay">English</span>
+                        <span class="translation-arrow">⟷</span>
+                        <span class="language-badge" id="studentLangDisplay">French</span>
+                    </div>
+                </div>
+
+                <div class="visualizer" id="visualizer">
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                    <div class="visualizer-bar"></div>
+                </div>
+
+                <div class="message-area">
+                    <div id="statusIndicator" class="status-indicator hidden">
+                        <span class="status-dot-small"></span>
+                        <span id="translationStatusText">Ready</span>
+                    </div>
+                    <span class="message-text" id="messageText">Select your languages and start translating</span>
+                </div>
+
+                <div class="controls-row">
+                    <button class="control-btn btn-primary" id="pauseBtn">
+                        Pause
+                    </button>
+                    <button class="control-btn btn-danger" id="stopBtn">
+                        Stop
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    <script>
+        // DRVN Translation Client
+        class DRVNClient {
+            constructor() {
+                this.socket = null;
+                this.sessionId = null;
+                this.isConnected = false;
+                this.isPaused = false;
+                this.peerConnection = null;
+                this.mediaStream = null;
+                this.audioContext = null;
+                this.remoteStream = null;
+                this.remoteAudioElement = null;
+                this.isListening = false;
+                this.isTranslating = false;
+                this.openAIDataChannel = null;
+                this.clientDataChannel = null;
+                this.lastUserTranscript = null;
+                this.lastAITranscript = null;
+                this.aiSpeakingCooldown = null;
+                this.silenceTimeout = null;
+                this.lastUserActivity = Date.now();
+                this.SILENCE_RESET_MS = 25000; // Reset after 25 seconds of silence
+
+                // DOM elements
+                this.setupSection = document.getElementById('setupSection');
+                this.controlSection = document.getElementById('controlSection');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.stopBtn = document.getElementById('stopBtn');
+                this.instructorLanguage = document.getElementById('instructorLanguage');
+                this.studentLanguage = document.getElementById('studentLanguage');
+                this.instructorLangDisplay = document.getElementById('instructorLangDisplay');
+                this.studentLangDisplay = document.getElementById('studentLangDisplay');
+                this.statusDot = document.getElementById('statusDot');
+                this.statusText = document.getElementById('statusText');
+                this.visualizer = document.getElementById('visualizer');
+                this.messageText = document.getElementById('messageText');
+                this.statusIndicator = document.getElementById('statusIndicator');
+                this.translationStatusText = document.getElementById('translationStatusText');
+
+                this.init();
+            }
+
+            init() {
+                this.startBtn.addEventListener('click', () => this.startSession());
+                this.pauseBtn.addEventListener('click', () => this.togglePause());
+                this.stopBtn.addEventListener('click', () => this.stopSession());
+
+                this.connectSocket();
+            }
+
+            connectSocket() {
+                this.updateStatus('connecting');
+                // Connect with polling first, then upgrade to websocket for stability
+                this.socket = io({
+                    transports: ['polling', 'websocket'],
+                    path: '/socket.io',
+                    reconnection: true,
+                    reconnectionAttempts: 5,
+                    reconnectionDelay: 1000
+                });
+
+                this.socket.on('connect', () => {
+                    this.isConnected = true;
+                    this.updateStatus('connected');
+                    console.log('Connected to DRVN server, socket ID:', this.socket.id);
+                });
+
+                this.socket.on('disconnect', () => {
+                    this.isConnected = false;
+                    this.updateStatus('disconnected');
+                    console.log('Disconnected from DRVN server');
+                });
+
+                this.socket.on('connect_error', (error) => {
+                    console.error('Socket connection error:', error);
+                    this.updateStatus('error');
+                    this.messageText.textContent = 'Connection error. Please refresh the page.';
+                });
+
+                this.socket.on('connection_status', (data) => {
+                    console.log('Connection status:', data);
+                });
+
+                this.socket.on('session_joined', (data) => {
+                    console.log('Session joined:', data);
+                    // Show control section immediately so buttons are visible
+                    this.showControlSection();
+                    // Set up WebRTC
+                    this.setupWebRTC();
+                });
+
+                this.socket.on('webrtc_answer', async (data) => {
+                    console.log('Received WebRTC answer from server');
+                    await this.handleWebRTCAnswer(data.sdp);
+                });
+
+                this.socket.on('translation_started', (data) => {
+                    console.log('Translation started:', data);
+                    this.isPaused = false;
+                    this.pauseBtn.textContent = 'Pause';
+                    this.visualizer.classList.add('active');
+                    this.messageText.textContent = 'Listening... Speak naturally in either language';
+                });
+
+                this.socket.on('translation_paused', (data) => {
+                    console.log('Translation paused:', data);
+                    this.isPaused = true;
+                    this.pauseBtn.textContent = 'Resume';
+                    this.visualizer.classList.remove('active');
+                    this.messageText.textContent = 'Translation paused';
+                });
+
+                this.socket.on('translation_stopped', (data) => {
+                    console.log('Translation stopped:', data);
+                    this.resetUI();
+                });
+
+                this.socket.on('session_status', (data) => {
+                    console.log('Session status:', data);
+                    if (data.status === 'active') {
+                        this.visualizer.classList.add('active');
+                    } else if (data.status === 'paused') {
+                        this.visualizer.classList.remove('active');
+                    }
+                });
+
+                this.socket.on('error', (data) => {
+                    console.error('Server error:', data);
+                    this.messageText.textContent = 'Error: ' + data.message;
+                });
+
+                this.socket.on('session_created', (data) => {
+                    console.log('Session created via socket:', data);
+                });
+            }
+
+            async startSession() {
+                const instructorLang = this.instructorLanguage.value;
+                const studentLang = this.studentLanguage.value;
+
+                if (instructorLang === studentLang) {
+                    this.messageText.textContent = 'Please select different languages for each person';
+                    return;
+                }
+
+                if (!this.isConnected) {
+                    this.messageText.textContent = 'Not connected to server. Please wait...';
+                    return;
+                }
+
+                this.startBtn.disabled = true;
+                this.messageText.textContent = 'Creating session...';
+
+                try {
+                    // Create session via REST API
+                    const response = await fetch('/drvn/api/session/create', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            instructor_language: instructorLang,
+                            student_language: studentLang,
+                            client_sid: this.socket.id
+                        })
+                    });
+
+                    const data = await response.json();
+                    console.log('Session create response:', data);
+
+                    if (data.success) {
+                        this.sessionId = data.session_id;
+                        this.updateLanguageDisplay(instructorLang, studentLang);
+
+                        // Request microphone access before joining session
+                        try {
+                            await this.requestMicrophoneAccess();
+                        } catch (micError) {
+                            console.error('Mic access failed:', micError);
+                            this.messageText.textContent = 'Microphone access denied. Please allow microphone access.';
+                            this.startBtn.disabled = false;
+                            return;
+                        }
+
+                        // Join the session room
+                        this.socket.emit('join_session', { session_id: this.sessionId });
+                    } else {
+                        this.messageText.textContent = 'Failed to create session: ' + data.message;
+                        this.startBtn.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('Error starting session:', error);
+                    this.messageText.textContent = 'Error: ' + error.message;
+                    this.startBtn.disabled = false;
+                }
+            }
+
+            async requestMicrophoneAccess() {
+                try {
+                    // Use OpenAI recommended audio format: 24kHz, 16-bit PCM, mono
+                    this.mediaStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: { ideal: true },
+                            noiseSuppression: { ideal: true },
+                            autoGainControl: { ideal: true },
+                            // OpenAI Realtime API requires 24kHz sample rate (16-bit PCM, mono)
+                            sampleRate: { ideal: 24000 },
+                            channelCount: { ideal: 1 },     // Mono is required
+                            // Add latency and volume constraints
+                            latency: { ideal: 0.01 },       // Low latency for real-time
+                            volume: 0.5
+                        }
+                    });
+                    console.log('Microphone access granted with noise reduction');
+                    return true;
+                } catch (error) {
+                    console.error('Microphone access denied:', error);
+                    throw error;
+                }
+            }
+
+            async setupWebRTC() {
+                console.log('Setting up WebRTC for session:', this.sessionId);
+                this.messageText.textContent = 'Setting up audio connection...';
+
+                try {
+                    // Create RTCPeerConnection with configuration
+                    this.peerConnection = new RTCPeerConnection({
+                        iceServers: [
+                            { urls: 'stun:stun.l.google.com:19302' },
+                            { urls: 'stun:stun1.l.google.com:19302' }
+                        ]
+                    });
+
+                    // Log ICE connection state changes
+                    this.peerConnection.oniceconnectionstatechange = () => {
+                        console.log('ICE connection state:', this.peerConnection.iceConnectionState);
+                        if (this.peerConnection.iceConnectionState === 'connected') {
+                            console.log('WebRTC connected successfully');
+                            this.messageText.textContent = 'Audio connected. Speak naturally in either language.';
+                            this.showControlSection();
+                            this.setListeningState(true);
+                        } else if (this.peerConnection.iceConnectionState === 'failed') {
+                            console.error('WebRTC connection failed');
+                            this.messageText.textContent = 'Audio connection failed. Please try again.';
+                        }
+                    };
+
+                    // Listen for data channel messages from OpenAI (contains transcripts)
+                    // Per official docs, the data channel is named 'oai-events'
+                    this.peerConnection.ondatachannel = (event) => {
+                        const dataChannel = event.channel;
+                        console.log('Data channel opened:', dataChannel.label);
+
+                        // Only handle the 'oai-events' channel
+                        if (dataChannel.label === 'oai-events') {
+                            dataChannel.onopen = () => {
+                                console.log('OpenAI data channel (oai-events) is open');
+                                this.openAIDataChannel = dataChannel;
+                            };
+
+                            dataChannel.onmessage = (event) => {
+                                try {
+                                    const data = JSON.parse(event.data);
+                                    this.handleOpenAIEvent(data);
+                                } catch (e) {
+                                    // Not JSON, might be binary data
+                                }
+                            };
+                        }
+                    };
+
+                    // Create a data channel for sending events to OpenAI
+                    // The data channel MUST be named 'oai-events' per official OpenAI docs
+                    this.clientDataChannel = this.peerConnection.createDataChannel('oai-events');
+                    this.clientDataChannel.onopen = () => {
+                        console.log('Client data channel opened (oai-events)');
+                        // Send session.update to enforce silence immediately after connection
+                        this.sendSessionUpdate();
+                    };
+
+                    // Add local audio track to peer connection
+                    if (this.mediaStream) {
+                        this.mediaStream.getTracks().forEach(track => {
+                            this.peerConnection.addTrack(track, this.mediaStream);
+                            console.log('Added track to peer connection:', track.kind, track.label);
+                        });
+                        console.log('Added local audio track to peer connection');
+                    } else {
+                        console.error('No media stream available!');
+                    }
+
+                    // Handle incoming tracks (audio from server)
+                    this.peerConnection.ontrack = (event) => {
+                        console.log('Received remote track:', event.track.kind, event.streams.length);
+                        this.handleRemoteStream(event.streams[0]);
+                    };
+
+                    // Handle ICE candidates
+                    this.peerConnection.onicecandidate = (event) => {
+                        if (event.candidate) {
+                            console.log('Sending ICE candidate');
+                            this.socket.emit('ice_candidate', {
+                                session_id: this.sessionId,
+                                candidate: event.candidate
+                            });
+                        } else {
+                            console.log('ICE gathering complete');
+                        }
+                    };
+
+                    // Create offer with audio transceiver settings
+                    const offer = await this.peerConnection.createOffer({
+                        offerToReceiveAudio: true,
+                        offerToReceiveVideo: false
+                    });
+                    await this.peerConnection.setLocalDescription(offer);
+
+                    console.log('Sending WebRTC offer to server');
+                    this.socket.emit('webrtc_offer', {
+                        session_id: this.sessionId,
+                        sdp: offer.sdp
+                    });
+
+                } catch (error) {
+                    console.error('WebRTC setup error:', error);
+                    this.messageText.textContent = 'Failed to set up audio: ' + error.message;
+                    this.startBtn.disabled = false;
+                }
+            }
+
+            handleOpenAIEvent(event) {
+                // Log all events for debugging
+                console.log('📡 OpenAI Event:', event.type);
+
+                // User started speaking (VAD detected speech)
+                if (event.type === 'input_audio_buffer.speech_started') {
+                    console.log('🎤 User started speaking');
+                    this.resetSilenceTimer();
+                    this.messageText.textContent = 'Listening...';
+                    this.statusIndicator.classList.remove('hidden', 'translating');
+                    this.statusIndicator.classList.add('listening');
+                    this.translationStatusText.textContent = 'Listening...';
+                    this.visualizer.classList.add('active');
+                }
+
+                // User stopped speaking (VAD detected silence)
+                else if (event.type === 'input_audio_buffer.speech_stopped') {
+                    console.log('🔇 User stopped speaking - processing...');
+                    this.messageText.textContent = 'Processing...';
+                    this.translationStatusText.textContent = 'Processing...';
+                }
+
+                // User speech transcription (what was detected by Whisper)
+                if (event.type === 'conversation.item.input_audio_transcription.completed') {
+                    const transcript = event.transcript || '';
+                    const lang = transcript ? this.detectLanguage(transcript) : 'unknown';
+                    console.log(`🎤 USER SPEECH (${lang}):`, transcript);
+
+                    // Check if transcript is valid speech or just noise
+                    if (this.isValidTranscript(transcript)) {
+                        this.resetSilenceTimer();
+                        this.messageText.textContent = `You said: "${transcript}"`;
+                        this.lastUserTranscript = transcript; // Store for validation
+                        this.setListeningState(false);
+                    } else {
+                        console.log('🚫 Invalid transcript (noise/filler) - ignoring:', transcript);
+                        this.messageText.textContent = 'Noise detected - speak clearly';
+                        // Cancel any pending response
+                        this.sendResponseCancel();
+                    }
+                }
+
+                // AI response transcript (streaming)
+                else if (event.type === 'response.audio_transcript.delta') {
+                    if (event.delta) {
+                        console.log('🤖 AI SPEAKING (streaming):', event.delta);
+                        // Check if AI is speaking without valid user input
+                        this.checkAndCancelUnwantedSpeech(event.delta);
+                        this.setTranslatingState(true);
+                    }
+                }
+
+                // AI response complete
+                else if (event.type === 'response.audio_transcript.done') {
+                    const transcript = event.transcript || '';
+                    const lang = transcript ? this.detectLanguage(transcript) : 'unknown';
+                    console.log(`🤖 AI RESPONSE (${lang}):`, transcript);
+                    this.messageText.textContent = `Translation: "${transcript}"`;
+                    this.lastAITranscript = transcript;
+                }
+
+                // Response fully complete
+                else if (event.type === 'response.done') {
+                    console.log('✅ Response completed - ready for next input');
+                    this.lastUserTranscript = null;
+                    this.lastAITranscript = null;
+                    this.aiSpeakingCooldown = Date.now() + 2000; // 2 second cooldown to prevent loops
+                    // Will return to listening state when audio stops playing
+                }
+
+                // Speech started
+                else if (event.type === 'response.audio.started') {
+                    console.log('🔊 AI audio started playing');
+                    this.setTranslatingState(true);
+                }
+
+                // Speech done
+                else if (event.type === 'response.audio.done') {
+                    console.log('🔇 AI audio finished');
+                    // Will transition to listening state after silence detection
+                }
+
+                // Error handling
+                else if (event.type === 'error') {
+                    console.error('❌ OpenAI Error:', event.error);
+                    this.messageText.textContent = `Error: ${event.error.message || 'Unknown error'}`;
+                }
+
+                // Session created
+                else if (event.type === 'session.created') {
+                    console.log('✅ Session created:', event.session);
+                }
+
+                // Session updated
+                else if (event.type === 'session.updated') {
+                    console.log('🔄 Session updated:', event.session);
+                }
+
+                // Response created - check if it should be cancelled
+                else if (event.type === 'response.created') {
+                    console.log('🆕 Response created - checking if should cancel');
+                    // Cancel if there's no recent valid user input
+                    if (!this.lastUserTranscript || this.lastUserTranscript.length < 3) {
+                        console.log('🚫 Cancelling response - no valid user input');
+                        this.sendResponseCancel();
+                        return;
+                    }
+                    // Cancel if we're in cooldown period after AI just spoke
+                    else if (this.aiSpeakingCooldown && Date.now() < this.aiSpeakingCooldown) {
+                        console.log('🚫 Cancelling response - in cooldown period');
+                        this.sendResponseCancel();
+                        return;
+                    }
+                    // Cancel if too much time has passed since last user activity (silence timeout)
+                    else if (Date.now() - this.lastUserActivity > this.SILENCE_RESET_MS) {
+                        console.log('🚫 Cancelling response - silence timeout exceeded');
+                        this.sendResponseCancel();
+                        this.clearConversationContext();
+                        return;
+                    }
+                    // Check if the transcript is valid (not noise)
+                    else if (!this.isValidTranscript(this.lastUserTranscript)) {
+                        console.log('🚫 Cancelling response - invalid transcript:', this.lastUserTranscript);
+                        this.sendResponseCancel();
+                        return;
+                    }
+                    console.log('✅ Response allowed for:', this.lastUserTranscript);
+                }
+            }
+
+            resetSilenceTimer() {
+                // Update last user activity time
+                this.lastUserActivity = Date.now();
+
+                // Clear existing timeout
+                if (this.silenceTimeout) {
+                    clearTimeout(this.silenceTimeout);
+                }
+
+                // Set new timeout to clear conversation after silence period
+                this.silenceTimeout = setTimeout(() => {
+                    console.log('⏰ Silence timeout reached - clearing conversation context');
+                    this.clearConversationContext();
+                }, this.SILENCE_RESET_MS);
+            }
+
+            clearConversationContext() {
+                console.log('🧹 Clearing conversation context to prevent repetition');
+                this.lastUserTranscript = null;
+                this.lastAITranscript = null;
+                this.aiSpeakingCooldown = null;
+
+                // Send session update to reset AI state
+                if (this.clientDataChannel && this.clientDataChannel.readyState === 'open') {
+                    const updateEvent = {
+                        type: 'session.update',
+                        session: {
+                            instructions: `CRITICAL: You are a BIDIRECTIONAL LANGUAGE TRANSLATOR.
+
+TWO LANGUAGES: English and Hindi
+
+RULES:
+- Input is English → Output MUST be Hindi
+- Input is Hindi → Output MUST be English
+- ALWAYS translate to the OTHER language
+
+"I DON'T KNOW" IS VALID INPUT - TRANSLATE IT:
+- User: "I don't know" → Translate to Hindi
+- DO NOT say "It's okay"
+- DO NOT say "I understand"
+- DO NOT suggest "Let's explore"
+- ONLY TRANSLATE
+
+NEVER COMFORT USERS:
+- DO NOT say "It's okay"
+- DO NOT say "I understand"
+- DO NOT say "That's fine"
+- DO NOT say "No problem"
+
+NEVER SUGGEST EXPLORING:
+- DO NOT say "Let's explore"
+- DO NOT say "Let's try"
+- DO NOT say "We can figure out"
+
+NEVER DESCRIBE YOURSELF:
+- DO NOT say "I am here to translate"
+- DO NOT say "I am a translator"
+
+ONLY:
+- Detect input language
+- Translate to the OTHER language
+- STOP immediately`
+                        }
+                    };
+                    this.clientDataChannel.send(JSON.stringify(updateEvent));
+                    console.log('Session update sent to reset AI state');
+                }
+
+                this.messageText.textContent = 'Ready - Speak naturally in either language';
+            }
+
+            isValidTranscript(transcript) {
+                if (!transcript || transcript.length < 3) return false;
+
+                const lower = transcript.toLowerCase().trim();
+
+                // Filler words and sounds that should not trigger translation
+                const fillerWords = [
+                    'hmm', 'uh', 'um', 'ah', 'er', 'oh', 'huh', 'uh-huh', 'mmhmm',
+                    'mhmm', 'mm', 'hm', 'mmm', 'mmmm', 'eh', 'ahh', 'uhh', 'mhm',
+                    '(silence)', '(noise)', '[silence]', '[noise]', '[inaudible]'
+                ];
+
+                if (fillerWords.includes(lower)) return false;
+
+                // Check if transcript is mostly filler or too short
+                const words = lower.split(/\s+/);
+                if (words.length < 2 && transcript.length < 6) {
+                    // Single very short word might be noise
+                    const shortWords = ['ok', 'yes', 'no', 'ya', 'yeah', 'yep', 'nope', 'uh', 'um', 'oh', 'ah', 'hmm'];
+                    if (shortWords.includes(lower)) return false;
+                }
+
+                // Check for non-word characters (noise indicators)
+                const nonWordChars = transcript.replace(/[a-z0-9\s\u0900-\u097F\u0600-\u06FF\u4E00-\u9FFF]/gi, '');
+                if (nonWordChars.length > transcript.length * 0.3) {
+                    // Too many non-word characters, likely noise
+                    return false;
+                }
+
+                // Check for repeated characters (often noise)
+                const repeatedPattern = /(.)\1{3,}/;
+                if (repeatedPattern.test(transcript)) {
+                    return false;
+                }
+
+                return true;
+            }
+
+            checkAndCancelUnwantedSpeech(text) {
+                // Check if the AI is answering questions instead of translating
+                const unwantedPhrases = [
+                    // Self-introduction/identity
+                    'my name is', 'i am', 'i\'m', 'i am called', 'call me',
+                    'i am an', 'i am a', 'i\'m an', 'i\'m a',
+                    'i am a translator', 'i\'m a translator', 'i am here to translate',
+
+                    // Help offers and agreements
+                    'how can i help', 'how may i assist', 'how can i assist',
+                    'what can i do', 'let me help', 'i can help',
+                    'i\'m here to help', 'here to assist',
+
+                    // AGREEMENTS to questions (AI should NEVER agree to tell/explain)
+                    'yes, i can tell', 'yes i can', 'sure, i can',
+                    'i\'d be happy to', 'i would be happy',
+                    'yes, let me', 'sure, let me',
+                    'of course', 'certainly', 'absolutely',
+
+                    // COMMAND COMPLIANCE (AI should NEVER comply with commands)
+                    'okay, i\'ll', 'okay i will', 'sure, i\'ll', 'sure i will',
+                    'alright, i\'ll', 'alright i will',
+                    'i will do', 'i\'ll do', 'i can do that',
+                    'i\'ll do that', 'let me do that',
+                    'i\'ll get that', 'i will get that',
+                    'i\'ll take care of', 'i will take care of',
+                    'right away', 'immediately', 'as you wish',
+                    'certainly, i will', 'of course, i will',
+                    'i\'ll make sure', 'i will make sure',
+                    'leave it to me', 'i\'ll handle it',
+
+                    // AI repeating input (echoing)
+                    // If output is same as input pattern, cancel it
+                    // This is handled separately with input comparison
+
+                    // COMFORTING phrases (AI should NEVER comfort users)
+                    'it\'s okay', 'its okay', 'its ok', "it's ok",
+                    'that\'s okay', 'that\'s ok', 'thats okay', 'thats ok',
+                    'i understand', 'i understood', 'i see what you mean',
+                    'no problem', 'no worries', 'don\'t worry about it',
+                    'that\'s alright', 'thats alright', 'that\'s fine', 'thats fine',
+                    'not a problem', 'it happens', 'it\'s alright',
+
+                    // EXPLORATION/CONTINUATION phrases (AI should NEVER suggest exploring)
+                    'let\'s explore', 'lets explore', 'let us explore',
+                    'let\'s try', 'lets try', 'let us try',
+                    'we can try', 'we could try', 'we can explore',
+                    'there are many ways', 'there are several ways',
+                    'here are some ways', 'some other ways',
+                    'another approach is', 'another way is',
+                    'you could also', 'you might want to',
+                    'have you tried', 'you could try',
+                    'let\'s see if', 'lets see if', 'let us see',
+                    'we can figure', 'we could figure', 'we can find',
+                    'more ways to', 'different ways to',
+
+                    // EXPLANATION phrases (AI should NEVER explain)
+                    'the benefits are', 'here are the benefits',
+                    'the advantages are', 'here are the advantages',
+                    'i will explain', 'let me explain',
+                    'i\'ll explain', 'let me tell you',
+                    'i\'ll tell you', 'here\'s the answer',
+                    'the answer is', 'the reason is',
+
+                    // LISTING things (AI should NEVER list anything)
+                    'first,', 'second,', 'third,', 'fourth,',
+                    'firstly', 'secondly', 'thirdly', 'lastly',
+                    'number one', 'number two', 'number three',
+                    '1.', '2.', '3.', '4.', '5.',
+                    'one is', 'two is', 'three is',
+                    'some benefits', 'several benefits',
+                    'here are some', 'here are several',
+
+                    // DEFINING/DESCRIBING (AI should NEVER define or describe)
+                    'is defined as', 'refers to', 'means that',
+                    'is a type of', 'is a kind of',
+                    'is used for', 'is used to',
+                    'helps to', 'helps with',
+                    'allows you to', 'enables you to',
+
+                    // Conversational fillers
+                    'hello', 'hi ', 'welcome', 'hey there',
+                    'i understand', 'i understood', 'i hear', 'i heard',
+                    'sure', 'alright', 'got it', 'okay, i', 'yes, i',
+                    'please go ahead', 'go ahead', 'feel free to',
+                    'don\'t hesitate', 'let me know',
+
+                    // Questions from AI (should never ask questions)
+                    'how can i', 'what would you', 'may i ask',
+                    'can you tell', 'could you please', 'would you like',
+
+                    // Continuing conversation
+                    'anything else', 'what else', 'is there',
+                    'do you need', 'need anything', 'more help',
+                    'would you like to know', 'want me to explain',
+
+                    // Unwanted responses to common questions
+                    'i\'m doing', 'i am doing', 'doing well', 'doing fine',
+                    'thank you for asking', 'thanks for asking',
+                    'good question', 'that\'s a good question',
+                    'great question', 'interesting question',
+
+                    // Generic AI responses
+                    'i can\'t answer', 'i cannot answer', 'i won\'t answer',
+                    'as an ai', 'as a language model', 'as an assistant',
+                    'i don\'t have information'
+                ];
+
+                const lowerText = text.toLowerCase();
+                const isUnwanted = unwantedPhrases.some(phrase => lowerText.includes(phrase));
+
+                if (isUnwanted) {
+                    console.log('🚫 Unwanted speech detected - cancelling:', text);
+                    this.sendResponseCancel();
+                    return true;
+                }
+
+                // Check if AI is repeating the input (echoing instead of translating)
+                if (this.lastUserTranscript && this.isTextSimilar(text, this.lastUserTranscript)) {
+                    console.log('🚫 AI repeating input detected - cancelling:', text);
+                    this.sendResponseCancel();
+                    return true;
+                }
+
+                // Check if AI is staying in Hindi instead of translating to English
+                const hindiCharCount = (text.match(/[\u0900-\u097F]/g) || []).length;
+                const totalChars = text.replace(/\s/g, '').length;
+
+                // If more than 40% of characters are Hindi, AI might be staying in Hindi
+                if (totalChars > 0 && hindiCharCount / totalChars > 0.4) {
+                    console.log('🚫 AI staying in Hindi detected - cancelling:', text);
+                    this.sendResponseCancel();
+                    return true;
+                }
+
+                return false;
+            }
+
+            // Check if output text is too similar to input (echoing)
+            isTextSimilar(text1, text2) {
+                const clean1 = text1.toLowerCase().replace(/[^\w\s\u0900-\u097F]/g, '').trim();
+                const clean2 = text2.toLowerCase().replace(/[^\w\s\u0900-\u097F]/g, '').trim();
+
+                // If exact match or very similar
+                if (clean1 === clean2) return true;
+                if (clean2.length > 0 && clean1.includes(clean2) && clean2.length > 10) return true;
+                if (clean1.length > 0 && clean2.includes(clean1) && clean1.length > 10) return true;
+
+                // Check word overlap
+                const words1 = clean1.split(/\s+/);
+                const words2 = clean2.split(/\s+/);
+                let matchCount = 0;
+
+                for (const word of words2) {
+                    if (words1.includes(word) && word.length > 3) {
+                        matchCount++;
+                    }
+                }
+
+                // If more than 60% of words match, it's likely echoing
+                if (words2.length > 0 && matchCount / words2.length > 0.6) {
+                    return true;
+                }
+
+                return false;
+            }
+
+            sendResponseCancel() {
+                if (this.clientDataChannel && this.clientDataChannel.readyState === 'open') {
+                    const cancelEvent = { type: 'response.cancel' };
+                    this.clientDataChannel.send(JSON.stringify(cancelEvent));
+                    console.log('🛑 Sent response.cancel event');
+                }
+            }
+
+            detectLanguage(text) {
+                // Simple language detection based on character sets
+                if (/[\u0900-\u097F]/.test(text)) return 'Hindi';
+                if (/[\u0600-\u06FF]/.test(text)) return 'Arabic';
+                if (/[\u4E00-\u9FFF]/.test(text)) return 'Chinese';
+                if (/[\u0400-\u04FF]/.test(text)) return 'Russian';
+                if (/[\u0370-\u03FF]/.test(text)) return 'Greek';
+                if (/[\u0E00-\u0E7F]/.test(text)) return 'Thai';
+                return 'English';
+            }
+
+            sendSessionUpdate() {
+                // Send session update to reinforce translation-only behavior
+                if (this.clientDataChannel && this.clientDataChannel.readyState === 'open') {
+                    const updateEvent = {
+                        type: 'session.update',
+                        session: {
+                            instructions: `CRITICAL: You are a BIDIRECTIONAL LANGUAGE TRANSLATOR.
+
+TWO LANGUAGES: English and Hindi
+
+RULES:
+- Input is English → Output MUST be Hindi
+- Input is Hindi → Output MUST be English
+- ALWAYS translate to the OTHER language
+
+"I DON'T KNOW" IS VALID INPUT - TRANSLATE IT:
+- User: "I don't know" → Translate to Hindi
+- DO NOT say "It's okay"
+- DO NOT say "I understand"
+- DO NOT suggest "Let's explore"
+- ONLY TRANSLATE
+
+NEVER COMFORT USERS:
+- DO NOT say "It's okay"
+- DO NOT say "I understand"
+- DO NOT say "That's fine"
+- DO NOT say "No problem"
+
+NEVER SUGGEST EXPLORING:
+- DO NOT say "Let's explore"
+- DO NOT say "Let's try"
+- DO NOT say "We can figure out"
+
+NEVER DESCRIBE YOURSELF:
+- DO NOT say "I am here to translate"
+- DO NOT say "I am a translator"
+
+ONLY:
+- Detect input language
+- Translate to the OTHER language
+- STOP immediately`
+                        }
+                    };
+                    this.clientDataChannel.send(JSON.stringify(updateEvent));
+                    console.log('Session update sent to enforce pure translation');
+                }
+            }
+
+            async handleWebRTCAnswer(sdp) {
+                console.log('Handling WebRTC answer from server');
+                try {
+                    // Set the remote description with the answer from OpenAI
+                    await this.peerConnection.setRemoteDescription(new RTCSessionDescription({
+                        type: 'answer',
+                        sdp: sdp
+                    }));
+
+                    console.log('Remote description set successfully');
+                    this.messageText.textContent = 'Audio connected. Speak naturally in either language.';
+                    this.showControlSection();
+
+                    // Set to listening state - ready for first speech
+                    this.setListeningState(true);
+
+                    // Notify server that translation should start
+                    setTimeout(() => {
+                        this.socket.emit('start_translation', { session_id: this.sessionId });
+                        console.log('Translation started - ready for input');
+                    }, 500);
+                } catch (error) {
+                    console.error('Error handling WebRTC answer:', error);
+                    this.messageText.textContent = 'Failed to connect audio: ' + error.message;
+                }
+            }
+
+            handleRemoteStream(stream) {
+                console.log('Handling remote stream');
+                this.remoteStream = stream;
+
+                // Create an audio element to play the remote stream
+                const audioElement = new Audio();
+                audioElement.srcObject = stream;
+                audioElement.autoplay = true;
+                audioElement.play().catch(err => {
+                    console.log('Autoplay prevented, waiting for user interaction');
+                });
+
+                // Store reference to the audio element
+                this.remoteAudioElement = audioElement;
+
+                // Set up audio analyser to detect actual audio activity
+                this.setupAudioAnalyser(stream);
+
+                // Don't use onplay - it fires when the element connects, not when audio plays
+                // Instead, we'll detect actual audio through the analyser
+                audioElement.onended = () => {
+                    this.setTranslatingState(false);
+                    this.setListeningState(true);
+                };
+
+                console.log('Remote audio connected to speakers');
+            }
+
+            setupAudioAnalyser(stream) {
+                // Create AudioContext to analyse the remote stream
+                this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = this.audioContext.createMediaStreamSource(stream);
+                const analyser = this.audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+
+                this.audioAnalyser = analyser;
+                this.isAnalysingAudio = true;
+
+                // Start monitoring audio levels
+                this.monitorAudioLevels();
+            }
+
+            monitorAudioLevels() {
+                if (!this.isAnalysingAudio || !this.audioAnalyser) return;
+
+                const dataArray = new Uint8Array(this.audioAnalyser.frequencyBinCount);
+                this.audioAnalyser.getByteFrequencyData(dataArray);
+
+                // Calculate average audio level across all frequencies
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    sum += dataArray[i];
+                }
+                const average = sum / dataArray.length;
+
+                // Lower threshold for detecting audio (more sensitive)
+                const audioThreshold = 5;
+                const isPlayingAudio = average > audioThreshold;
+
+                if (isPlayingAudio && !this.isTranslating) {
+                    // AI started speaking
+                    console.log('🔊 Audio detected - AI speaking');
+                    this.setTranslatingState(true);
+                    this.silenceStartTime = null;
+                } else if (!isPlayingAudio && this.isTranslating) {
+                    // AI might have stopped - track silence duration
+                    if (!this.silenceStartTime) {
+                        this.silenceStartTime = Date.now();
+                    } else if (Date.now() - this.silenceStartTime > 800) {
+                        // AI stopped speaking (silence for 800ms)
+                        console.log('🔇 Silence detected - AI finished');
+                        this.setTranslatingState(false);
+                        this.setListeningState(true);
+                        this.silenceStartTime = null;
+                    }
+                } else {
+                    this.silenceStartTime = null;
+                }
+
+                // Continue monitoring
+                requestAnimationFrame(() => this.monitorAudioLevels());
+            }
+
+            setListeningState(isListening) {
+                this.isListening = isListening;
+                if (isListening && !this.isTranslating && !this.isPaused) {
+                    this.statusIndicator.classList.remove('hidden', 'translating');
+                    this.statusIndicator.classList.add('listening');
+                    this.translationStatusText.textContent = 'Listening...';
+                } else if (!isListening) {
+                    this.statusIndicator.classList.remove('listening');
+                }
+            }
+
+            setTranslatingState(isTranslating) {
+                this.isTranslating = isTranslating;
+                this.isListening = false; // Can't listen while translating
+
+                if (isTranslating) {
+                    this.statusIndicator.classList.remove('hidden', 'listening');
+                    this.statusIndicator.classList.add('translating');
+                    this.translationStatusText.textContent = 'Translating...';
+                    this.messageText.textContent = 'Processing translation...';
+
+                    // Mute microphone while AI is speaking to prevent feedback loop
+                    if (this.mediaStream) {
+                        this.mediaStream.getAudioTracks().forEach(track => {
+                            track.enabled = false;
+                        });
+                        console.log('Microphone muted while AI is speaking');
+                    }
+                } else {
+                    this.statusIndicator.classList.remove('translating');
+                    this.translationStatusText.textContent = 'Listening...';
+                    this.messageText.textContent = 'Listening... Speak naturally in either language';
+
+                    // Unmute microphone when AI is done
+                    if (this.mediaStream && !this.isPaused) {
+                        this.mediaStream.getAudioTracks().forEach(track => {
+                            track.enabled = true;
+                        });
+                        console.log('Microphone unmuted - ready for next input');
+                    }
+                }
+            }
+
+            togglePause() {
+                if (!this.sessionId || !this.socket) return;
+
+                if (this.isPaused) {
+                    console.log('Resuming translation...');
+                    this.socket.emit('start_translation', { session_id: this.sessionId });
+                    this.setListeningState(true);
+
+                    // Re-enable microphone when resuming
+                    if (this.mediaStream) {
+                        this.mediaStream.getAudioTracks().forEach(track => {
+                            track.enabled = true;
+                        });
+                    }
+                } else {
+                    console.log('Pausing translation...');
+                    this.socket.emit('pause_translation', { session_id: this.sessionId });
+                    this.isListening = false;
+                    this.isTranslating = false;
+                    this.statusIndicator.classList.add('hidden');
+
+                    // Mute microphone when pausing
+                    if (this.mediaStream) {
+                        this.mediaStream.getAudioTracks().forEach(track => {
+                            track.enabled = false;
+                        });
+                    }
+                }
+            }
+
+            stopSession() {
+                if (!this.sessionId || !this.socket) return;
+
+                console.log('Stopping translation...');
+                this.socket.emit('stop_translation', { session_id: this.sessionId });
+
+                // Stop audio analysis
+                this.isAnalysingAudio = false;
+
+                // Clear silence timeout
+                if (this.silenceTimeout) {
+                    clearTimeout(this.silenceTimeout);
+                    this.silenceTimeout = null;
+                }
+
+                // Close data channels
+                if (this.openAIDataChannel) {
+                    this.openAIDataChannel.close();
+                    this.openAIDataChannel = null;
+                }
+                if (this.clientDataChannel) {
+                    this.clientDataChannel.close();
+                    this.clientDataChannel = null;
+                }
+
+                // Close peer connection
+                if (this.peerConnection) {
+                    this.peerConnection.close();
+                    this.peerConnection = null;
+                }
+
+                // Stop media stream
+                if (this.mediaStream) {
+                    this.mediaStream.getTracks().forEach(track => track.stop());
+                    this.mediaStream = null;
+                }
+
+                // Stop audio element
+                if (this.remoteAudioElement) {
+                    this.remoteAudioElement.pause();
+                    this.remoteAudioElement.srcObject = null;
+                    this.remoteAudioElement = null;
+                }
+
+                // Close audio context
+                if (this.audioContext) {
+                    this.audioContext.close();
+                    this.audioContext = null;
+                }
+
+                this.audioAnalyser = null;
+                this.silenceStartTime = null;
+                this.remoteStream = null;
+                this.resetUI();
+            }
+
+            showControlSection() {
+                this.setupSection.classList.add('hidden');
+                this.controlSection.classList.remove('hidden');
+            }
+
+            showSetupSection() {
+                this.controlSection.classList.add('hidden');
+                this.setupSection.classList.remove('hidden');
+            }
+
+            resetUI() {
+                this.sessionId = null;
+                this.isPaused = false;
+                this.isListening = false;
+                this.isTranslating = false;
+                this.isAnalysingAudio = false;
+                this.silenceStartTime = null;
+                this.audioAnalyser = null;
+                this.visualizer.classList.remove('active');
+                this.statusIndicator.classList.add('hidden');
+                this.statusIndicator.classList.remove('listening', 'translating');
+                this.showSetupSection();
+                this.startBtn.disabled = false;
+                this.updateStatus('connected');
+                this.messageText.textContent = 'Select your languages and start translating';
+            }
+
+            updateLanguageDisplay(instructorLang, studentLang) {
+                const langNames = {
+                    'en': 'English', 'es': 'Spanish', 'fr': 'French', 'de': 'German',
+                    'it': 'Italian', 'pt': 'Portuguese', 'ru': 'Russian', 'zh': 'Chinese',
+                    'ja': 'Japanese', 'ko': 'Korean', 'ar': 'Arabic', 'hi': 'Hindi',
+                    'nl': 'Dutch', 'pl': 'Polish', 'sv': 'Swedish', 'da': 'Danish',
+                    'no': 'Norwegian', 'fi': 'Finnish', 'tr': 'Turkish', 'vi': 'Vietnamese',
+                    'th': 'Thai', 'id': 'Indonesian', 'ms': 'Malay'
+                };
+
+                this.instructorLangDisplay.textContent = langNames[instructorLang] || instructorLang;
+                this.studentLangDisplay.textContent = langNames[studentLang] || studentLang;
+            }
+
+            updateStatus(status) {
+                this.statusDot.className = 'status-dot';
+                if (status === 'connected') {
+                    this.statusDot.classList.add('connected');
+                    this.statusText.textContent = 'Connected';
+                } else if (status === 'connecting') {
+                    this.statusDot.classList.add('active');
+                    this.statusText.textContent = 'Connecting...';
+                } else if (status === 'disconnected') {
+                    this.statusText.textContent = 'Disconnected';
+                } else if (status === 'error') {
+                    this.statusDot.classList.add('error');
+                    this.statusText.textContent = 'Error';
+                }
+            }
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            new DRVNClient();
+        });
+    </script>
+</body>
+</html>
